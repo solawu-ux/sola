@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>教務處行事曆</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --m-bg:#f4f1ec;--m-surf:#faf8f5;--m-card:#fff;--m-bd:#ddd8cf;
+  --m-txt:#5a5148;--m-muted:#9c9088;--m-acc:#a89880;--m-hdr:#7a6e63;
+  --s0b:#e8ede5;--s0t:#3e5239;--s0e:#c8d4c4;
+  --s1b:#ede6e6;--s1t:#523c3c;--s1e:#c9b8b8;
+  --s2b:#e5eaef;--s2t:#384654;--s2e:#b8c2cc;
+  --s3b:#edecde;--s3t:#4e4830;--s3e:#ccc8b4;
+  --s4b:#ede6e1;--s4t:#4e3c34;--s4e:#ccbfb8;
+  --s5b:#e8e5ed;--s5t:#3c3450;--s5e:#bfb8cc;
+}
+body{background:var(--m-bg);font-family:'Noto Sans TC',system-ui,sans-serif;color:var(--m-txt);font-size:13px;min-height:100vh}
+#app{max-width:960px;margin:0 auto;padding:16px 12px 40px}
+.top-bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;gap:8px;flex-wrap:wrap}
+.title-block{display:flex;flex-direction:column;gap:2px}
+.title-main{font-size:16px;font-weight:500;color:var(--m-hdr)}
+.title-sub{font-size:11px;color:var(--m-muted)}
+.nav-wrap{display:flex;align-items:center;gap:8px}
+.nav-btn{background:var(--m-surf);border:0.5px solid var(--m-bd);border-radius:6px;padding:6px 16px;font-size:14px;color:var(--m-hdr);cursor:pointer;transition:background .12s}
+.nav-btn:hover{background:var(--m-bd)}
+.month-lbl{font-size:16px;font-weight:500;color:var(--m-hdr);min-width:120px;text-align:center}
+.setup-panel{background:var(--m-card);border:0.5px solid var(--m-bd);border-radius:8px;padding:12px 14px;margin-bottom:10px}
+.setup-top{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.status-dot{width:9px;height:9px;border-radius:50%;background:#ccc;flex-shrink:0;transition:background .3s}
+.status-dot.ok{background:#8bab84}
+.status-dot.err{background:#c49090}
+.status-dot.ing{background:#c4b87a}
+.status-txt{font-size:11px;color:var(--m-muted)}
+.setup-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.setup-input{flex:1;min-width:260px;border:0.5px solid var(--m-bd);border-radius:5px;padding:6px 10px;font-size:12px;background:var(--m-surf);color:var(--m-txt);font-family:inherit}
+.setup-input:focus{outline:none;border-color:var(--m-acc)}
+.setup-btn{background:var(--m-acc);color:#fff;border:none;border-radius:5px;padding:6px 16px;font-size:12px;cursor:pointer}
+.setup-btn:hover{opacity:.88}
+.help{font-size:10px;color:var(--m-muted);margin-top:6px;line-height:1.6}
+.legend{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.leg{display:flex;align-items:center;gap:4px;font-size:11px;color:var(--m-muted)}
+.leg-dot{width:10px;height:10px;border-radius:2px;flex-shrink:0}
+.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.dh{text-align:center;font-size:11px;font-weight:500;color:var(--m-muted);padding:6px 0;border-bottom:1px solid var(--m-bd)}
+.dh.sun{color:#b5a0a0}
+.dc{background:var(--m-card);border:0.5px solid var(--m-bd);border-radius:6px;min-height:90px;cursor:pointer;transition:border-color .12s;padding:4px;position:relative}
+.dc:hover{border-color:var(--m-acc)}
+.dc.empty{background:transparent;border-color:transparent;cursor:default;pointer-events:none}
+.dc.today{border:1.5px solid var(--m-acc)}
+.dc.today .dn-num{background:var(--m-acc);color:#fff;border-radius:50%;width:20px;height:20px;display:flex;align-items:center;justify-content:center}
+.dc.sun-c .dn{color:#b5a0a0}
+.dn{font-size:11px;font-weight:500;color:var(--m-txt);line-height:1;padding:1px 2px;margin-bottom:3px;display:flex;align-items:center}
+.chips{display:flex;flex-direction:column;gap:2px}
+.chip{border-radius:3px;padding:2px 5px;font-size:9px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.5}
+.live-dot{position:absolute;top:4px;right:4px;width:5px;height:5px;border-radius:50%;background:#8bab84;opacity:.7}
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(90,81,72,.35);z-index:200;align-items:center;justify-content:center}
+.modal-overlay.show{display:flex}
+.modal{background:var(--m-surf);border:0.5px solid var(--m-bd);border-radius:12px;width:min(460px,94vw);padding:20px;max-height:90vh;overflow-y:auto}
+.m-title{font-size:15px;font-weight:500;color:var(--m-hdr);margin-bottom:14px}
+.m-fields{display:flex;flex-direction:column;gap:8px}
+.frow{display:flex;flex-direction:column;gap:3px}
+.flbl{font-size:11px;font-weight:500;padding:3px 8px;border-radius:3px;display:inline-block}
+.finp{border:0.5px solid var(--m-bd);border-radius:5px;padding:6px 8px;font-size:12px;background:var(--m-card);color:var(--m-txt);width:100%;resize:vertical;min-height:34px;font-family:inherit;line-height:1.5}
+.finp:focus{outline:none;border-color:var(--m-acc)}
+.m-actions{display:flex;gap:8px;margin-top:16px;justify-content:flex-end}
+.btn-save{background:var(--m-acc);color:#fff;border:none;border-radius:6px;padding:8px 20px;font-size:13px;cursor:pointer}
+.btn-save:hover{opacity:.88}
+.btn-cls{background:transparent;border:0.5px solid var(--m-bd);border-radius:6px;padding:8px 16px;font-size:13px;color:var(--m-muted);cursor:pointer}
+.btn-cls:hover{background:var(--m-bd)}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--m-hdr);color:#fff;padding:8px 20px;border-radius:20px;font-size:12px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:300}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="top-bar">
+    <div class="title-block">
+      <div class="title-main">教務處行事曆</div>
+      <div class="title-sub" id="title-sub"></div>
+    </div>
+    <div class="nav-wrap">
+      <button class="nav-btn" onclick="chgM(-1)">‹</button>
+      <span class="month-lbl" id="month-lbl"></span>
+      <button class="nav-btn" onclick="chgM(1)">›</button>
+    </div>
+  </div>
+
+  <div class="setup-panel">
+    <div class="setup-top">
+      <div class="status-dot" id="sdot"></div>
+      <span class="status-txt" id="stxt">輸入 Firebase 網址後按連線，可跨裝置即時同步</span>
+    </div>
+    <div class="setup-row">
+      <input class="setup-input" id="fb-url" placeholder="https://your-project-default-rtdb.asia-southeast1.firebasedatabase.app" />
+      <button class="setup-btn" onclick="connect()">連線</button>
+    </div>
+    <div class="help">所有使用者輸入同一個 Firebase 網址，資料即時共享。未連線時資料僅存於本機瀏覽器。</div>
+  </div>
+
+  <div class="legend">
+    <div class="leg"><div class="leg-dot" style="background:var(--s0b);border:1px solid var(--s0e)"></div>學校</div>
+    <div class="leg"><div class="leg-dot" style="background:var(--s1b);border:1px solid var(--s1e)"></div>主任</div>
+    <div class="leg"><div class="leg-dot" style="background:var(--s2b);border:1px solid var(--s2e)"></div>教學</div>
+    <div class="leg"><div class="leg-dot" style="background:var(--s3b);border:1px solid var(--s3e)"></div>註冊</div>
+    <div class="leg"><div class="leg-dot" style="background:var(--s4b);border:1px solid var(--s4e)"></div>設備</div>
+    <div class="leg"><div class="leg-dot" style="background:var(--s5b);border:1px solid var(--s5e)"></div>資訊</div>
+  </div>
+
+  <div class="cal-grid" id="cal-grid"></div>
+</div>
+
+<div class="modal-overlay" id="modal-overlay" onclick="closeModal(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="m-title" id="m-title"></div>
+    <div class="m-fields">
+      <div class="frow"><span class="flbl" style="background:var(--s0b);color:var(--s0t)">學校</span><textarea class="finp" id="f0" rows="2" placeholder="學校事務記事…"></textarea></div>
+      <div class="frow"><span class="flbl" style="background:var(--s1b);color:var(--s1t)">主任</span><textarea class="finp" id="f1" rows="2" placeholder="主任事務記事…"></textarea></div>
+      <div class="frow"><span class="flbl" style="background:var(--s2b);color:var(--s2t)">教學</span><textarea class="finp" id="f2" rows="2" placeholder="教學事務記事…"></textarea></div>
+      <div class="frow"><span class="flbl" style="background:var(--s3b);color:var(--s3t)">註冊</span><textarea class="finp" id="f3" rows="2" placeholder="註冊事務記事…"></textarea></div>
+      <div class="frow"><span class="flbl" style="background:var(--s4b);color:var(--s4t)">設備</span><textarea class="finp" id="f4" rows="2" placeholder="設備事務記事…"></textarea></div>
+      <div class="frow"><span class="flbl" style="background:var(--s5b);color:var(--s5t)">資訊</span><textarea class="finp" id="f5" rows="2" placeholder="資訊事務記事…"></textarea></div>
+    </div>
+    <div class="m-actions">
+      <button class="btn-cls" onclick="closeModal()">取消</button>
+      <button class="btn-save" onclick="saveDay()">儲存</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const SY=2026,SM=5,EY=2028,EM=7;
+const KEYS=['school','director','teach','reg','equip','info'];
+const LBLS=['學校','主任','教學','註冊','設備','資訊'];
+const BG=['var(--s0b)','var(--s1b)','var(--s2b)','var(--s3b)','var(--s4b)','var(--s5b)'];
+const TC=['var(--s0t)','var(--s1t)','var(--s2t)','var(--s3t)','var(--s4t)','var(--s5t)'];
+const MNS=['一月','二月','三月','四月','五月','六月','七月','八月','九月','十月','十一月','十二月'];
+
+let cy,cm,data={},ek='',fbBase='',pollTimer=null;
+
+function sy(y,m){return m>=8?`第${y-1911}學年度（${y}/8–${y+1}/7）`:`第${y-1912}學年度（${y-1}/8–${y}/7）`;}
+function loadLoc(){try{const r=localStorage.getItem('edu_v4');if(r)data=JSON.parse(r);}catch(e){}}
+function saveLoc(){try{localStorage.setItem('edu_v4',JSON.stringify(data));}catch(e){}}
+function setS(cls,msg){
+  document.getElementById('sdot').className='status-dot'+(cls?' '+cls:'');
+  document.getElementById('stxt').textContent=msg;
+}
+function toast(msg){
+  const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2000);
+}
+
+function connect(){
+  let url=document.getElementById('fb-url').value.trim().replace(/\/+$/,'');
+  if(!url){setS('err','請輸入網址');return;}
+  fbBase=url;localStorage.setItem('edu_fb4',url);
+  setS('ing','連線中…');
+  fetchAll(true);
+}
+
+async function fetchAll(first){
+  try{
+    const r=await fetch(`${fbBase}/edu_cal.json`);
+    if(!r.ok)throw new Error(`HTTP ${r.status}`);
+    const d=await r.json();
+    if(d&&typeof d==='object'){data=d;saveLoc();render();}
+    setS('ok','已連線 — 多人即時同步中（每30秒自動更新）');
+    if(first){
+      if(pollTimer)clearInterval(pollTimer);
+      pollTimer=setInterval(()=>fetchAll(false),30000);
+    }
+  }catch(e){
+    setS('err',`連線失敗：${e.message}`);
+  }
+}
+
+async function pushDay(key,rec){
+  if(!fbBase)return;
+  try{
+    const method=rec?'PUT':'DELETE';
+    const opts={method};
+    if(rec){opts.body=JSON.stringify(rec);opts.headers={'Content-Type':'application/json'};}
+    await fetch(`${fbBase}/edu_cal/${key}.json`,opts);
+    toast('已儲存並同步');
+  }catch(e){toast('本機已儲存，同步失敗');}
+}
+
+function chgM(d){
+  cm+=d;if(cm>12){cm=1;cy++;}if(cm<1){cm=12;cy--;}
+  if(cy<SY||(cy===SY&&cm<SM)){cy=SY;cm=SM;}
+  if(cy>EY||(cy===EY&&cm>EM)){cy=EY;cm=EM;}
+  render();
+}
+
+function render(){
+  document.getElementById('month-lbl').textContent=`${cy} 年 ${MNS[cm-1]}`;
+  document.getElementById('title-sub').textContent=sy(cy,cm);
+  const g=document.getElementById('cal-grid');g.innerHTML='';
+  ['一','二','三','四','五','六','日'].forEach((w,i)=>{
+    const h=document.createElement('div');h.className='dh'+(i===6?' sun':'');h.textContent=w;g.appendChild(h);
+  });
+  let fd=new Date(cy,cm-1,1).getDay();fd=fd===0?6:fd-1;
+  const dim=new Date(cy,cm,0).getDate();
+  const tn=new Date();const ts=`${tn.getFullYear()}_${tn.getMonth()+1}_${tn.getDate()}`;
+  for(let i=0;i<fd;i++){const e=document.createElement('div');e.className='dc empty';g.appendChild(e);}
+  for(let d=1;d<=dim;d++){
+    const dow=(fd+d-1)%7;
+    const cell=document.createElement('div');cell.className='dc'+(dow===6?' sun-c':'');
+    const key=`${cy}_${cm}_${d}`;
+    if(ts===key)cell.classList.add('today');
+    const dn=document.createElement('div');dn.className='dn';
+    if(ts===key){
+      const sp=document.createElement('div');sp.className='dn-num';sp.textContent=d;dn.appendChild(sp);
+    }else{dn.textContent=d;}
+    cell.appendChild(dn);
+    const rec=data[key]||{};
+    const chips=document.createElement('div');chips.className='chips';
+    let hasAny=false;
+    KEYS.forEach((k,i)=>{
+      if(rec[k]&&rec[k].trim()){hasAny=true;
+        const c=document.createElement('div');c.className='chip';
+        c.style.background=BG[i];c.style.color=TC[i];
+        c.textContent=LBLS[i]+'：'+rec[k];chips.appendChild(c);
+      }
+    });
+    cell.appendChild(chips);
+    if(hasAny&&fbBase){const b=document.createElement('div');b.className='live-dot';cell.appendChild(b);}
+    cell.addEventListener('click',()=>openModal(key,d));
+    g.appendChild(cell);
+  }
+}
+
+function openModal(key,d){
+  ek=key;
+  document.getElementById('m-title').textContent=`${cy} 年 ${MNS[cm-1]} ${d} 日`;
+  const rec=data[key]||{};
+  KEYS.forEach((k,i)=>{document.getElementById('f'+i).value=rec[k]||'';});
+  document.getElementById('modal-overlay').classList.add('show');
+}
+
+function closeModal(e){
+  if(e&&!e.target.classList.contains('modal-overlay'))return;
+  document.getElementById('modal-overlay').classList.remove('show');
+}
+
+function saveDay(){
+  const rec={};
+  KEYS.forEach((k,i)=>{rec[k]=document.getElementById('f'+i).value;});
+  const any=Object.values(rec).some(v=>v.trim());
+  if(any)data[ek]=rec;else delete data[ek];
+  saveLoc();
+  pushDay(ek,any?rec:null);
+  document.getElementById('modal-overlay').classList.remove('show');
+  render();
+}
+
+loadLoc();
+const now=new Date();cy=now.getFullYear();cm=now.getMonth()+1;
+if(cy<SY||(cy===SY&&cm<SM)){cy=SY;cm=SM;}
+if(cy>EY||(cy===EY&&cm>EM)){cy=EY;cm=EM;}
+const saved=localStorage.getItem('edu_fb4');
+if(saved){document.getElementById('fb-url').value=saved;fbBase=saved;fetchAll(true);}
+render();
+</script>
+</body>
+</html>
